@@ -10605,6 +10605,16 @@
 	)
 	(wire
 		(pts
+			(xy 180.975 182.245) (xy 184.785 182.245)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1bf0a3f5-62ec-49d2-a93a-dc67e38a0912")
+	)
+	(wire
+		(pts
 			(xy 335.915 55.245) (xy 303.53 55.245)
 		)
 		(stroke
@@ -10982,6 +10992,16 @@
 			(type default)
 		)
 		(uuid "31a34692-7796-48e3-86ea-a7ded7cec417")
+	)
+	(wire
+		(pts
+			(xy 180.975 179.705) (xy 184.785 179.705)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "31a39a1c-03ef-4e9a-bafc-218e9578bc2d")
 	)
 	(wire
 		(pts
@@ -11542,16 +11562,6 @@
 			(type default)
 		)
 		(uuid "4615448e-4c10-4034-86f5-87772128bc38")
-	)
-	(wire
-		(pts
-			(xy 152.4 49.53) (xy 154.94 49.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4627be00-fb0f-475c-8930-28017f5c797e")
 	)
 	(wire
 		(pts
@@ -14545,16 +14555,6 @@
 	)
 	(wire
 		(pts
-			(xy 180.975 182.245) (xy 184.785 182.245)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c4843b20-2d4c-4306-9291-97453a134b4c")
-	)
-	(wire
-		(pts
 			(xy 43.815 211.455) (xy 48.895 211.455)
 		)
 		(stroke
@@ -14662,16 +14662,6 @@
 			(type default)
 		)
 		(uuid "c9931c7b-7e3d-4583-ad13-cd47f1f92d9c")
-	)
-	(wire
-		(pts
-			(xy 137.16 49.53) (xy 139.7 49.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cac5229b-9298-49fa-9d75-4211bc2860bb")
 	)
 	(wire
 		(pts
@@ -15155,6 +15145,16 @@
 	)
 	(wire
 		(pts
+			(xy 152.4 49.53) (xy 154.94 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e0ddd995-62a5-4740-8c89-b1c4fca562e4")
+	)
+	(wire
+		(pts
 			(xy 257.175 244.475) (xy 259.08 244.475)
 		)
 		(stroke
@@ -15292,6 +15292,16 @@
 			(type default)
 		)
 		(uuid "e67ee7e3-bee2-41bf-a752-3c9a6d7c3d20")
+	)
+	(wire
+		(pts
+			(xy 137.16 49.53) (xy 139.7 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6e3f3a8-0af2-4061-8ef5-6289bba4a8c9")
 	)
 	(wire
 		(pts
@@ -15622,16 +15632,6 @@
 			(type default)
 		)
 		(uuid "f5d602bc-bf57-4a78-a920-0939be93295b")
-	)
-	(wire
-		(pts
-			(xy 180.975 179.705) (xy 184.785 179.705)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f5d718e9-39b8-4e51-a748-30b55bfa1696")
 	)
 	(wire
 		(pts
@@ -16974,12 +16974,12 @@
 		(uuid "64cba8e3-8077-47c0-a50a-538e590d3a40")
 	)
 	(label "Pmod2_3"
-		(at 154.94 49.53 0)
+		(at 137.16 49.53 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "65f3c46b-d03b-44b2-9fb6-45503b1382c3")
 	)
@@ -17244,7 +17244,7 @@
 		(uuid "8417ca10-da75-4fd6-9fb7-1d13918f5175")
 	)
 	(label "Pmod2_3"
-		(at 180.975 182.245 180)
+		(at 180.975 179.705 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -17424,7 +17424,7 @@
 		(uuid "94f387c7-a6f3-4c64-8af3-d38ba65eac49")
 	)
 	(label "Pmod2_2"
-		(at 180.975 179.705 180)
+		(at 180.975 182.245 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -17634,12 +17634,12 @@
 		(uuid "ad0ab265-4f9f-46c4-9c30-01b365478863")
 	)
 	(label "Pmod2_2"
-		(at 137.16 49.53 180)
+		(at 154.94 49.53 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
 		(uuid "ad307df9-886a-45cc-b864-62aae6da5322")
 	)
