@@ -5,16 +5,16 @@
   * @brief   UDP JPEG receiver over LAN8670 10BASE-T1S (RMII).
   *
   *          Startup sequence:
-  *            1. 80 MHz system clock, ETH clocked from HCLK
+  *            1. 160 MHz system clock, ETH clocked from HCLK
   *            2. GPIO for the LEDs and the console UART
   *            3. PHY identification over MDIO (vendor / model / revision)
   *            4. PHY soft reset and optional PLCA configuration
   *            5. MAC/DMA configuration and start, link poll
   *            6. Receive JPG1 UDP datagrams and show JPEG images on the LCD
   *
-  *          Console: USART1 (PY-LINK VCP) at 115200 8N1
-  *            PA9  -> PC RXD
-  *            PA10 <- PC TXD
+  *          Console: USART1 at 115200 8N1
+  *            PB6  -> PC RXD
+  *            PB7  <- PC TXD
   *
   *          Network addresses are configured in Inc/main.h
   *          (PING_LOCAL_IP is also the receiver's IPv4 address).
@@ -72,15 +72,12 @@
    transmitted frames.  Set back to 0 for normal operation. */
 #define ETH_PCS_LOOPBACK_TEST         0
 
-#define ORIENTATION_BUTTON_DEBOUNCE_MS 30U
-
 /* Private variables ---------------------------------------------------------*/
 ETH_HandleTypeDef heth;
 
 /* Private function prototypes -----------------------------------------------*/
 static void APP_SystemClockConfig(void);
 static void APP_GpioInit(void);
-static void APP_PollOrientationButton(void);
 static void APP_PrintPhyInfo(const LAN8670_Info *Info);
 static void APP_PrintIp(uint32_t Ip);
 #if ETH_RX_DEBUG
@@ -111,7 +108,9 @@ int main(void)
 
   Console_Write("\r\n=== PY32E407 + LAN8670 UDP JPEG display ===\r\n");
   LCD_SPI_Init();
+  Console_Write("LCD: initialized\r\n");
   LCD_SPI_Clear();
+  Console_Write("LCD: cleared\r\n");
 
   /* ------------------------------------------------- MAC/DMA (no start) ---*/
   /* This must happen first: it enables the ETH clock, configures the RMII
@@ -282,12 +281,9 @@ int main(void)
   /* -------------------------------------------------------------- loop ---*/
   while (1)
   {
-    APP_PollOrientationButton();
-
     /* Frames coming from the segment */
     while (LAN8670_GetFrame(frameBuffer, sizeof(frameBuffer), &frameLength) == HAL_OK)
     {
-      APP_PollOrientationButton();
       HAL_GPIO_TogglePin(LED_PORT, LED_D2_PIN);
 #if ETH_RX_DEBUG
       APP_PrintRxFrame(frameBuffer, frameLength);
@@ -545,52 +541,12 @@ static void APP_GpioInit(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(LAN8720_NRST_PORT, &GPIO_InitStruct);
 
-  USER_BUTTON_GPIO_CLK_ENABLE();
-  GPIO_InitStruct.Pin = USER_BUTTON_PIN;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(USER_BUTTON_GPIO_PORT, &GPIO_InitStruct);
-}
-
-static void APP_PollOrientationButton(void)
-{
-  static GPIO_PinState previousRawState = GPIO_PIN_RESET;
-  static GPIO_PinState stableState = GPIO_PIN_RESET;
-  static uint32_t rawStateChangedAt;
-  static uint8_t initialized;
-  const uint32_t now = HAL_GetTick();
-  const GPIO_PinState rawState =
-      HAL_GPIO_ReadPin(USER_BUTTON_GPIO_PORT, USER_BUTTON_PIN);
-
-  if (initialized == 0U)
-  {
-    previousRawState = rawState;
-    stableState = rawState;
-    rawStateChangedAt = now;
-    initialized = 1U;
-    return;
-  }
-
-  if (rawState != previousRawState)
-  {
-    previousRawState = rawState;
-    rawStateChangedAt = now;
-  }
-  else if ((rawState != stableState) &&
-           ((now - rawStateChangedAt) >= ORIENTATION_BUTTON_DEBOUNCE_MS))
-  {
-    stableState = rawState;
-    if (stableState == GPIO_PIN_SET)
-    {
-      JpegReceiver_CycleOrientation();
-    }
-  }
 }
 
 /**
   * @brief  System clock configuration.
-  *         HSI(16 MHz)/2 * 20 = 160 MHz VCO, then /2 -> 80 MHz SYSCLK.
-  *         The ETH MAC is clocked from HCLK (80 MHz).
+  *         HSI(16 MHz)/2 * 20 = 160 MHz SYSCLK.
+  *         APB1/APB2 run at 80 MHz; the ETH MAC is clocked from HCLK.
   */
 static void APP_SystemClockConfig(void)
 {
@@ -607,7 +563,7 @@ static void APP_SystemClockConfig(void)
   OscInitstruct.PLL.PLLSource   = RCC_PLLSOURCE_HSI_DIV2;
   OscInitstruct.PLL.PLLPrediv   = RCC_PLL_PREDIV_DIV1;
   OscInitstruct.PLL.PLLMUL      = 20;
-  OscInitstruct.PLL.PLLPostdiv  = RCC_PLL_POSTDIV_DIV2;
+  OscInitstruct.PLL.PLLPostdiv  = RCC_PLL_POSTDIV_DIV1;
   if (HAL_RCC_OscConfig(&OscInitstruct) != HAL_OK)
   {
     APP_ErrorHandler();
@@ -617,9 +573,9 @@ static void APP_SystemClockConfig(void)
                                  RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
   ClkInitstruct.SYSCLKSource   = RCC_SYSCLKSOURCE_PLLCLK;
   ClkInitstruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;
-  ClkInitstruct.APB1CLKDivider = RCC_HCLK_DIV1;
-  ClkInitstruct.APB2CLKDivider = RCC_HCLK_DIV1;
-  if (HAL_RCC_ClockConfig(&ClkInitstruct, FLASH_LATENCY_3) != HAL_OK)
+  ClkInitstruct.APB1CLKDivider = RCC_HCLK_DIV2;
+  ClkInitstruct.APB2CLKDivider = RCC_HCLK_DIV2;
+  if (HAL_RCC_ClockConfig(&ClkInitstruct, FLASH_LATENCY_7) != HAL_OK)
   {
     APP_ErrorHandler();
   }

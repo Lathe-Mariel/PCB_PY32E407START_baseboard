@@ -58,7 +58,8 @@ C_SOURCES =  \
 ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_sci_ex.c \
 ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_eth.c \
 ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_cortex.c \
-../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_dma.c
+../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_dma.c \
+../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_spi.c
 
 
 # ASM sources

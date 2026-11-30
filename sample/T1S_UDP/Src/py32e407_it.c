@@ -20,6 +20,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "py32e407_it.h"
+#include "lcd_spi.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* Private typedef -----------------------------------------------------------*/
@@ -128,6 +129,14 @@ void ETH_IRQHandler(void)
 void USART1_IRQHandler(void)
 {
   HAL_SCI_IRQHandler(&hConsoleUart);
+}
+
+/**
+  * @brief This function handles DMA1 channel1 interrupt (SPI2 TX).
+  */
+void DMA1_Channel1_IRQHandler(void)
+{
+  LCD_SPI_DMA_IRQHandler();
 }
 
 /************************ (C) COPYRIGHT Puya *****END OF COPYRIGHT***************/

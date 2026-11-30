@@ -31,6 +31,7 @@ virtualFolder:
         - path: ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_eth.c
         - path: ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_cortex.c
         - path: ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_dma.c
+        - path: ../../TcpEcho_RMII/Drivers/PY32E407_HAL_Driver/Src/py32e407_hal_spi.c
       folders: []
     - name: User
       files:

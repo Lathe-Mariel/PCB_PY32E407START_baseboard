@@ -136,8 +136,8 @@ void HAL_SCI_MspInit(SCI_HandleTypeDef *hsci)
     CONSOLE_UART_GPIO_CLK_ENABLE();
 
     /**USART1 GPIO Configuration
-    PA9      ------> USART1_TX
-    PA10     ------> USART1_RX
+    PB6      ------> USART1_TX
+    PB7      ------> USART1_RX
     */
     GPIO_InitStruct.Pin       = CONSOLE_UART_TX_PIN | CONSOLE_UART_RX_PIN;
     GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
@@ -166,6 +166,49 @@ void HAL_SCI_MspDeInit(SCI_HandleTypeDef *hsci)
                     CONSOLE_UART_TX_PIN | CONSOLE_UART_RX_PIN);
 
     HAL_NVIC_DisableIRQ(USART1_IRQn);
+  }
+}
+
+/**
+* @brief SPI2 MSP Initialization
+*/
+void HAL_SPI_MspInit(SPI_HandleTypeDef *hspi)
+{
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  if (hspi->Instance == SPI2)
+  {
+    __HAL_RCC_SPI2_CLK_ENABLE();
+    __HAL_RCC_DMA1_CLK_ENABLE();
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOF_CLK_ENABLE();
+
+    /* PF4 = SPI2_SCK, PA11 = SPI2_MOSI, PA10 = SPI2_MISO (AF5). */
+    GPIO_InitStruct.Pin       = GPIO_PIN_11 | GPIO_PIN_10;
+    GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull      = GPIO_NOPULL;
+    GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF5_SPI2;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    GPIO_InitStruct.Pin = GPIO_PIN_4;
+    HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+
+    HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 1U, 0U);
+    HAL_NVIC_EnableIRQ(DMA1_Channel1_IRQn);
+  }
+}
+
+/**
+* @brief SPI2 MSP De-Initialization
+*/
+void HAL_SPI_MspDeInit(SPI_HandleTypeDef *hspi)
+{
+  if (hspi->Instance == SPI2)
+  {
+    __HAL_RCC_SPI2_CLK_DISABLE();
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_10 | GPIO_PIN_11);
+    HAL_GPIO_DeInit(GPIOF, GPIO_PIN_4);
   }
 }
 

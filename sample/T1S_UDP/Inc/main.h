@@ -88,11 +88,11 @@ extern "C" {
 /* USART1 (PY-LINK virtual COM port) used for the diagnostic console */
 #define CONSOLE_UART                  USART1
 #define CONSOLE_UART_BAUDRATE         115200U
-#define CONSOLE_UART_TX_PIN           GPIO_PIN_9
-#define CONSOLE_UART_RX_PIN           GPIO_PIN_10
-#define CONSOLE_UART_GPIO_PORT        GPIOA
+#define CONSOLE_UART_TX_PIN           GPIO_PIN_6
+#define CONSOLE_UART_RX_PIN           GPIO_PIN_7
+#define CONSOLE_UART_GPIO_PORT        GPIOB
 #define CONSOLE_UART_GPIO_AF          GPIO_AF7_USART1
-#define CONSOLE_UART_GPIO_CLK_ENABLE() __HAL_RCC_GPIOA_CLK_ENABLE()
+#define CONSOLE_UART_GPIO_CLK_ENABLE() __HAL_RCC_GPIOB_CLK_ENABLE()
 #define CONSOLE_UART_IT_PRIORITY      2U
 
 /* On-board LEDs (active low).
