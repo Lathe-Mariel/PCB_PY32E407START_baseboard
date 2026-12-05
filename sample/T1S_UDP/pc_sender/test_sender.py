@@ -5,10 +5,10 @@ from PIL import Image
 
 from sender import (
     CHUNK_DATA_SIZE,
-    DISPLAY_SIZE,
     MAGIC,
     PACKET_HEADER,
     encode_frame,
+    encode_video_frame,
     send_jpeg_on_socket,
 )
 
@@ -27,8 +27,21 @@ class SenderTests(unittest.TestCase):
         jpeg = encode_frame(Image.new("RGB", (640, 480), "red"))
 
         with Image.open(io.BytesIO(jpeg)) as image:
-            self.assertEqual(image.size, DISPLAY_SIZE)
+            self.assertEqual(image.size, (120, 90))
             self.assertEqual(image.format, "JPEG")
+
+    def test_video_encoder_resizes_bgr_frames_to_display_size(self) -> None:
+        import cv2
+        import numpy as np
+
+        frame = np.zeros((480, 640, 3), dtype=np.uint8)
+        frame[:, :, 2] = 255
+        jpeg = encode_video_frame(frame, cv2)
+
+        with Image.open(io.BytesIO(jpeg)) as image:
+            self.assertEqual(image.size, (120, 90))
+            self.assertEqual(image.format, "JPEG")
+            self.assertGreater(image.getpixel((60, 45))[0], 200)
 
     def test_frame_is_split_into_receiver_compatible_chunks(self) -> None:
         jpeg = bytes((index % 256 for index in range(CHUNK_DATA_SIZE + 7)))

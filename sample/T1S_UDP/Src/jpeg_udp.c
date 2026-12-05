@@ -15,6 +15,14 @@
 #define JPEG_MAX_CHUNKS            ((JPEG_RX_MAX_BYTES + JPEG_CHUNK_DATA_LEN - 1U) / JPEG_CHUNK_DATA_LEN)
 #define JPEG_CHUNK_BITMAP_SIZE     ((JPEG_MAX_CHUNKS + 7U) / 8U)
 #define JPEG_TRANSFER_TIMEOUT_MS  5000U
+#define JPEG_FRAME_WIDTH           120U
+#define JPEG_FRAME_HEIGHT           90U
+#define JPEG_FRAME_X               ((LCD_SPI_WIDTH - JPEG_FRAME_WIDTH) / 2U)
+#define JPEG_FRAME_Y               (LCD_SPI_HEIGHT - JPEG_FRAME_HEIGHT)
+/* The largest MCU height supported by TJpgDec's accepted sampling modes is 16. */
+#define JPEG_OUTPUT_STRIPE_HEIGHT  16U
+#define JPEG_FPS_REPORT_FRAMES     10U
+#define JPEG_DECODER_WORK_WORDS    6144U
 #define IPV4_PROTOCOL_UDP          17U
 
 typedef struct
@@ -32,7 +40,12 @@ static uint16_t ActiveChunkCount;
 static uint16_t ReceivedChunkCount;
 static uint8_t TransferActive;
 static JDEC Decoder;
-static uint32_t DecoderWork[1024U];
+/* FASTDECODE=2 builds Huffman lookup tables in this pool for each frame. */
+static uint32_t DecoderWork[JPEG_DECODER_WORK_WORDS];
+static uint8_t OutputStripe[JPEG_FRAME_WIDTH * JPEG_OUTPUT_STRIPE_HEIGHT * 2U];
+static uint16_t SourceStripeTop;
+static uint32_t DisplayBatchStart;
+static uint32_t DisplayBatchFrames;
 
 static uint16_t Read16(const uint8_t *p)
 {
@@ -133,10 +146,45 @@ static int JpegOutputFunction(JDEC *decoder, void *bitmap, JRECT *rect)
 {
   uint16_t width = (uint16_t)(rect->right - rect->left + 1U);
   uint16_t height = (uint16_t)(rect->bottom - rect->top + 1U);
+  uint16_t row;
+  uint16_t column;
+  const uint16_t *source = (const uint16_t *)bitmap;
 
-  (void)decoder;
-  LCD_SPI_DrawRgb888(rect->left, rect->top, width, height,
-                     (const uint8_t *)bitmap);
+  if (rect->left == 0U)
+  {
+    SourceStripeTop = rect->top;
+  }
+  if ((rect->top < SourceStripeTop) || (rect->right >= decoder->width) ||
+      ((uint32_t)rect->bottom - SourceStripeTop + 1U >
+       JPEG_OUTPUT_STRIPE_HEIGHT) ||
+      (rect->right >= JPEG_FRAME_WIDTH) ||
+      (rect->bottom >= JPEG_FRAME_HEIGHT))
+  {
+    return 0;
+  }
+
+  for (row = 0U; row < height; row++)
+  {
+    const uint16_t *sourceRow = &source[(uint32_t)row * width];
+    uint8_t *destination =
+        &OutputStripe[((uint32_t)(rect->top - SourceStripeTop + row) *
+                       JPEG_FRAME_WIDTH + rect->left) * 2U];
+    for (column = 0U; column < width; column++)
+    {
+      uint16_t rgb565 = sourceRow[column];
+      destination[column * 2U] = (uint8_t)(rgb565 >> 8U);
+      destination[column * 2U + 1U] = (uint8_t)rgb565;
+    }
+  }
+
+  if (rect->right == (uint16_t)(decoder->width - 1U))
+  {
+    uint16_t stripeHeight =
+        (uint16_t)(rect->bottom - SourceStripeTop + 1U);
+    LCD_SPI_DrawRgb565(JPEG_FRAME_X,
+                       (uint16_t)(JPEG_FRAME_Y + SourceStripeTop),
+                       decoder->width, stripeHeight, OutputStripe);
+  }
   return 1;
 }
 
@@ -144,6 +192,7 @@ static void DecodeAndDisplay(uint32_t frameId, uint32_t imageLength)
 {
   JpegContext context = {0};
   JRESULT result;
+  uint32_t decodeStart = HAL_GetTick();
 
   result = jd_prepare(&Decoder, JpegInputFunction, DecoderWork,
                       sizeof(DecoderWork), &context);
@@ -154,10 +203,11 @@ static void DecodeAndDisplay(uint32_t frameId, uint32_t imageLength)
     return;
   }
 
-  if ((Decoder.width != LCD_SPI_WIDTH) || (Decoder.height != LCD_SPI_HEIGHT))
+  if ((Decoder.width != JPEG_FRAME_WIDTH) ||
+      (Decoder.height != JPEG_FRAME_HEIGHT))
   {
-    Console_Printf("JPEG: expected %u x %u, received %u x %u\r\n",
-                   (unsigned)LCD_SPI_WIDTH, (unsigned)LCD_SPI_HEIGHT,
+    Console_Printf("JPEG: expected %u x %u source, received %u x %u\r\n",
+                   (unsigned)JPEG_FRAME_WIDTH, (unsigned)JPEG_FRAME_HEIGHT,
                    (unsigned)Decoder.width, (unsigned)Decoder.height);
     return;
   }
@@ -168,8 +218,28 @@ static void DecodeAndDisplay(uint32_t frameId, uint32_t imageLength)
     Console_Printf("JPEG: decode failed (rc=%u)\r\n", (unsigned)result);
     return;
   }
-  Console_Printf("JPEG: displayed frame %lu (%lu bytes, 180 x 240)\r\n",
-                 (unsigned long)frameId, (unsigned long)imageLength);
+  if (DisplayBatchFrames == 0U)
+  {
+    DisplayBatchStart = decodeStart;
+  }
+  DisplayBatchFrames++;
+  if (DisplayBatchFrames >= JPEG_FPS_REPORT_FRAMES)
+  {
+    uint32_t elapsed = HAL_GetTick() - DisplayBatchStart;
+    uint32_t fpsTenths;
+
+    if (elapsed == 0U)
+    {
+      elapsed = 1U;
+    }
+    fpsTenths = (DisplayBatchFrames * 10000U) / elapsed;
+    Console_Printf("JPEG: frame %lu (%lu bytes), %lu frames in %lu ms (%lu.%lu fps)\r\n",
+                   (unsigned long)frameId, (unsigned long)imageLength,
+                   (unsigned long)DisplayBatchFrames, (unsigned long)elapsed,
+                   (unsigned long)(fpsTenths / 10U),
+                   (unsigned long)(fpsTenths % 10U));
+    DisplayBatchFrames = 0U;
+  }
 }
 
 static void HandleUdpPayload(const uint8_t *payload, uint16_t payloadLength)

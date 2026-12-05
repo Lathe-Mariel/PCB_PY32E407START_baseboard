@@ -12,37 +12,61 @@ from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageOps
 
 
-DISPLAY_SIZE = (180, 240)
+FRAME_SIZE = (120, 90)
 MAX_IMAGE_BYTES = 64 * 1024
 CHUNK_DATA_SIZE = 1200
 PACKET_HEADER = struct.Struct("!4sIIHH")
 MAGIC = b"JPG1"
 DEFAULT_TARGET = "192.168.11.10"
 DEFAULT_PORT = 5005
-DEFAULT_VIDEO_FPS = 8
+DEFAULT_VIDEO_FPS = 10
+PACKET_PACING_SECONDS = 0.001
 VIDEO_EXTENSIONS = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".webm"}
 IMAGE_FILE_TYPES = ("画像ファイル", "*.jpg *.jpeg *.png *.bmp *.gif *.tif *.tiff")
 VIDEO_FILE_TYPES = ("動画ファイル", "*.avi *.m4v *.mkv *.mov *.mp4 *.webm")
 
 
-def encode_frame(source: Image.Image) -> bytes:
-    image = ImageOps.contain(
-        ImageOps.exif_transpose(source).convert("RGB"),
-        DISPLAY_SIZE,
-        Image.Resampling.LANCZOS,
-    )
-    frame = Image.new("RGB", DISPLAY_SIZE, "black")
-    frame.paste(image, ((DISPLAY_SIZE[0] - image.width) // 2,
-                        (DISPLAY_SIZE[1] - image.height) // 2))
-
-    for quality in range(90, 19, -5):
+def encode_canvas(frame: Image.Image, qualities, optimize: bool) -> bytes:
+    for quality in qualities:
         output = io.BytesIO()
-        frame.save(output, format="JPEG", quality=quality, optimize=True)
+        frame.save(output, format="JPEG", quality=quality, optimize=optimize)
         jpeg = output.getvalue()
         if len(jpeg) <= MAX_IMAGE_BYTES:
             return jpeg
 
     raise ValueError("画像を64 KiB以下に圧縮できませんでした。")
+
+
+def encode_frame(source: Image.Image) -> bytes:
+    image = ImageOps.contain(
+        ImageOps.exif_transpose(source).convert("RGB"),
+        FRAME_SIZE,
+        Image.Resampling.LANCZOS,
+    )
+    frame = Image.new("RGB", FRAME_SIZE, "black")
+    frame.paste(image, ((FRAME_SIZE[0] - image.width) // 2,
+                        (FRAME_SIZE[1] - image.height) // 2))
+    return encode_canvas(frame, range(90, 19, -5), optimize=True)
+
+
+def encode_video_frame(bgr_frame, cv2) -> bytes:
+    source_height, source_width = bgr_frame.shape[:2]
+    if source_width == 0 or source_height == 0:
+        raise ValueError("動画フレームのサイズが不正です。")
+
+    scale = min(FRAME_SIZE[0] / source_width,
+                FRAME_SIZE[1] / source_height)
+    fit_width = max(1, round(source_width * scale))
+    fit_height = max(1, round(source_height * scale))
+    interpolation = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_LINEAR
+    resized = cv2.resize(
+        bgr_frame, (fit_width, fit_height), interpolation=interpolation
+    )
+    image = Image.fromarray(cv2.cvtColor(resized, cv2.COLOR_BGR2RGB))
+    frame = Image.new("RGB", FRAME_SIZE, "black")
+    frame.paste(image, ((FRAME_SIZE[0] - fit_width) // 2,
+                        (FRAME_SIZE[1] - fit_height) // 2))
+    return encode_canvas(frame, (75, 65, 55, 45, 35, 25), optimize=False)
 
 
 def encode_image(path: Path) -> bytes:
@@ -67,10 +91,10 @@ def send_jpeg_on_socket(jpeg: bytes, target: str, port: int, sender,
         if progress is not None:
             progress(index + 1, chunk_count)
         if stop_event is not None:
-            if stop_event.wait(0.002):
+            if stop_event.wait(PACKET_PACING_SECONDS):
                 return index + 1
         else:
-            time.sleep(0.002)
+            time.sleep(PACKET_PACING_SECONDS)
 
     return chunk_count
 
@@ -219,9 +243,7 @@ class SenderApp:
                 ok, bgr_frame = capture.read()
                 if not ok:
                     break
-                rgb_frame = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
-
-                jpeg = encode_frame(Image.fromarray(rgb_frame))
+                jpeg = encode_video_frame(bgr_frame, cv2)
                 send_jpeg_on_socket(
                     jpeg, target, port, sender, stop_event=self.stop_event
                 )

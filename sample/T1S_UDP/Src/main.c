@@ -110,7 +110,8 @@ int main(void)
   LCD_SPI_Init();
   Console_Write("LCD: initialized\r\n");
   LCD_SPI_Clear();
-  Console_Write("LCD: cleared\r\n");
+  LCD_SPI_DrawMeters(0U, 0U);
+  Console_Write("LCD: meters ready (0 km/h, 0 rpm)\r\n");
 
   /* ------------------------------------------------- MAC/DMA (no start) ---*/
   /* This must happen first: it enables the ETH clock, configures the RMII
